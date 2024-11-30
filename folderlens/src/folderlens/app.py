@@ -146,6 +146,20 @@ class FileTreeWidget(QTreeWidget):
                 return float(size_str)
         except ValueError:
             return 0
+        
+    def convert_size_to_bytes(self, size_str):
+        import re
+        units = {"B": 1, "KB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4}
+        size_str = size_str.strip()
+        match = re.match(r'([\d\.]+)\s*([KMGT]?B)', size_str, re.IGNORECASE)
+        if match:
+            number, unit = match.groups()
+            number = float(number)
+            unit = unit.upper()
+            multiplier = units.get(unit, 1)
+            return number * multiplier
+        else:
+            return 0
 
     def sortByColumn(self, column, order):
         if column in [2, 4]:  # 'Size' is column 2 and 'Folder Size' is column 4
@@ -163,7 +177,7 @@ class FileTreeWidget(QTreeWidget):
             self.sorted_items = sorted_items
             
             # Remove all items
-            self.clear()
+            # self.clear()
             
             # Re-insert sorted items
             for item in sorted_items:
