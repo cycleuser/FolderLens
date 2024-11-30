@@ -101,7 +101,12 @@ class SizeCalculator(QRunnable):
         return total
 
 class FileTreeWidget(QTreeWidget):
-
+    # Define column indices
+    COLUMN_NAME = 0
+    COLUMN_TYPE = 1
+    COLUMN_SIZE = 2
+    COLUMN_MODIFIED = 3
+    COLUMN_FOLDER_SIZE = 4
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setColumnCount(5)
@@ -109,22 +114,63 @@ class FileTreeWidget(QTreeWidget):
         self.header().setSectionResizeMode(QHeaderView.Interactive)
         self.thread_pool = QThreadPool()
         self.size_cache = {}
-
         self.populate()
-
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.customContextMenuRequested.connect(self.open_context_menu)
+        self.setSortingEnabled(True)
+        # self.header().sectionClicked.connect(self.sortByColumn)
 
-    # 在 FileTreeWidget 类中添加 setPath 方法
-    def setPath(self, new_path):
-        self.path = new_path
-        # 添加代码以刷新文件树视图，例如重新加载目录内容
-        self.refresh()
+        # 在 FileTreeWidget 的 __init__ 方法中，更新 sectionClicked 的连接
+        self.header().sectionClicked.connect(
+            lambda column: self.sortByColumn(column, self.header().sortIndicatorOrder())
+        )
 
     def setPath(self, new_path):
         self.path = new_path
         self.clear()
         self.populate(new_path)
+
+
+    def convert_size_to_bytes(self,size_str):
+        size_str = size_str.strip().upper()
+        try:
+            if size_str.endswith('GB'):
+                return float(size_str[:-2]) * 1024 ** 3
+            elif size_str.endswith('MB'):
+                return float(size_str[:-2]) * 1024 ** 2
+            elif size_str.endswith('KB'):
+                return float(size_str[:-2]) * 1024
+            elif size_str.endswith('B'):
+                return float(size_str[:-1])
+            else:
+                return float(size_str)
+        except ValueError:
+            return 0
+
+    def sortByColumn(self, column, order):
+        if column in [2, 4]:  # 'Size' is column 2 and 'Folder Size' is column 4
+            print("Sorting by new method", column)
+            items = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
+            
+            # Sort the items based on converted size
+            sorted_items = sorted(
+                items,
+                key=lambda item: self.convert_size_to_bytes(item.text(column)),
+                reverse=(order == Qt.DescendingOrder)
+            )
+            
+            # Keep a reference to prevent garbage collection
+            self.sorted_items = sorted_items
+            
+            # Remove all items
+            self.clear()
+            
+            # Re-insert sorted items
+            for item in sorted_items:
+                self.addTopLevelItem(item)
+        else:
+            print("Sorting by old method", column)
+            super().sortByColumn(column, order)
     def populate(self, path=os.getcwd(), parent_item=None):
         try:
             for entry in os.scandir(path):
