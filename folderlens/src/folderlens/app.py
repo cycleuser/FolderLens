@@ -230,12 +230,14 @@ class FileTreeWidget(QTreeWidget):
 
     def open_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
+        print(f"Opening {file_path}")
         if item.text(1) == "Directory":
             item.setExpanded(not item.isExpanded())
             if item.childCount() == 0:
-                self.populate(file_path, parent_item=item)
+                self.populate(file_path, parent_item=item)            
         else:
             os.startfile(file_path)
+
 
     def delete_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
@@ -327,8 +329,9 @@ class FolderLens(QMainWindow):
             # self.file_tree.setRootIndex(self.model.index(self.working_dir))
             self.file_tree.setPath(self.working_dir) 
             # Reset the gather_executed flag if directory changes
-            self.gather_executed = False
-            self.gather_button.setEnabled(True)
+            # self.gather_executed = False
+            # self.gather_button.setEnabled(True)
+            os.chdir(self.working_dir)
 
     def ClassifyByFileType(self):
         """
