@@ -220,8 +220,8 @@ class FileTreeWidget(QTreeWidget):
         item = self.itemAt(position)
         if item:
             menu = QMenu(self)
-            open_action = menu.addAction("打开")
-            delete_action = menu.addAction("删除")
+            open_action = menu.addAction("Open")
+            delete_action = menu.addAction("Delete")
             action = menu.exec_(self.viewport().mapToGlobal(position))
             if action == open_action:
                 self.open_item(item)
@@ -239,7 +239,7 @@ class FileTreeWidget(QTreeWidget):
 
     def delete_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
-        confirm = QMessageBox.question(self, "删除确认", f"确定要删除 '{file_path}' 吗？")
+        confirm = QMessageBox.question(self, "Delete确认", f"确定要Delete '{file_path}' 吗？")
         if confirm == QMessageBox.Yes:
             try:
                 if item.text(1) == "Directory":
@@ -253,7 +253,7 @@ class FileTreeWidget(QTreeWidget):
                     index = self.indexOfTopLevelItem(item)
                     self.takeTopLevelItem(index)
             except Exception as e:
-                QMessageBox.warning(self, "删除失败", f"无法删除 '{file_path}': {e}")
+                QMessageBox.warning(self, "Delete失败", f"无法Delete '{file_path}': {e}")
 
 class FolderLens(QMainWindow):
     def __init__(self):
