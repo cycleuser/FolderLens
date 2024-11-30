@@ -16,3 +16,5 @@ numpy
 scipy
 # pandas is a software library written for the Python programming language for data manipulation and analysis.
 pandas
+# typing_extensions is a backport of the typing module from Python 3.5+ to Python 3.4.
+typing_extensions

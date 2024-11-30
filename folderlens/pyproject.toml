@@ -30,6 +30,7 @@ requires = [
     "numpy",
     "scipy",
     "pandas",
+    "typing_extensions",
 ]
 test_requires = [
     "pytest",
