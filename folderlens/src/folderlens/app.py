@@ -107,10 +107,11 @@ class FileTreeWidget(QTreeWidget):
     COLUMN_SIZE = 2
     COLUMN_MODIFIED = 3
     COLUMN_FOLDER_SIZE = 4
+    COLUMN_SORT_SIZE = 5
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setColumnCount(5)
-        self.setHeaderLabels(["Name", "Type", "Size", "Modified", "Folder Size"])
+        self.setHeaderLabels(["Name", "Type", "Modified", "Size",  "Folder Size", "Sort Size"])
         self.header().setSectionResizeMode(QHeaderView.Interactive)
         self.thread_pool = QThreadPool()
         self.size_cache = {}
@@ -161,28 +162,7 @@ class FileTreeWidget(QTreeWidget):
         else:
             return 0
 
-    def sortByColumn(self, column, order):
-        if column in [2, 4]:  # 'Size' is column 2 and 'Folder Size' is column 4
-            print("Sorting by new method", column)
-            items = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
-            
-            # Sort the items based on converted size
-            sorted_items = sorted(
-                items,
-                key=lambda item: self.convert_size_to_bytes(item.text(column)),
-                reverse=(order == Qt.DescendingOrder)
-            )
-            
-            # Keep a reference to prevent garbage collection
-            self.sorted_items = sorted_items
-            
-            # Remove all items
-            # self.clear()
-            
-            # Re-insert sorted items
-            for item in sorted_items:
-                self.addTopLevelItem(item)
-        else:
+    def sortByColumn(self, column, order):        
             print("Sorting by old method", column)
             super().sortByColumn(column, order)
     def populate(self, path=os.getcwd(), parent_item=None):
@@ -190,21 +170,25 @@ class FileTreeWidget(QTreeWidget):
             for entry in os.scandir(path):
                 item = QTreeWidgetItem()
                 item.setText(0, entry.name)
-                item.setText(1, "Directory" if entry.is_dir() else "File")
+                item.setText(1, "Directory" if entry.is_dir() else "File")                
                 if entry.is_dir():
-                    item.setText(2, "")  # Size for directories
+                    item.setText(3, "")  # Size for directories
                     item.setText(4, "Calculating...")
+                    item.setText(5, "Calculating...")
                     calculator = SizeCalculator(entry.path)
                     calculator.signals.size_computed.connect(self.update_folder_size)
                     self.thread_pool.start(calculator)
                 else:
                     size = os.path.getsize(entry.path)
-                    item.setText(2, self.human_readable_size(size))
-                    item.setText(4, "")  # Folder Size not applicable
+                    item.setText(3, self.human_readable_size(size))
+                    item.setText(4, "")  # Folder Size not applicable                    
+                    size_mb = size / (1024 * 1024)
+                    # item.setText(5, f"{size_mb:.2f}")    
+                    item.setData(5, Qt.DisplayRole, size_mb)            
 
                 # created_time = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(entry.stat().st_ctime))
                 modified_time = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(entry.stat().st_mtime))
-                item.setText(3, modified_time)
+                item.setText(2, modified_time)
 
                 if parent_item:
                     parent_item.addChild(item)
@@ -218,7 +202,10 @@ class FileTreeWidget(QTreeWidget):
         while iterator.value():
             item = iterator.value()
             if item.text(0) == os.path.basename(path):
-                item.setText(4, self.human_readable_size(size))
+                item.setText(4, self.human_readable_size(size))                
+                size_mb = size / (1024 * 1024)
+                # item.setText(5, f"{size_mb:.2f}")
+                item.setData(5, Qt.DisplayRole, size_mb)
                 break
             iterator += 1
 
