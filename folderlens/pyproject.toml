@@ -1,0 +1,129 @@
+# This project was generated with 0.3.20 using template: https://github.com/beeware/briefcase-template@v0.3.20
+[tool.briefcase]
+project_name = "FolderLens"
+bundle = "com.geopytool"
+version = "1.0.0"
+url = "https://github.com/EasyCam/FolderLens"
+license.file = "LICENSE"
+author = "Frederick"
+author_email = "wedonotuse@outlook.com"
+
+[tool.briefcase.app.folderlens]
+formal_name = "FolderLens"
+description = "A tool to show the details of folders and sort them."
+long_description = """More details about the app should go here.
+"""
+sources = [
+    "src/folderlens",
+]
+test_sources = [
+    "tests",
+]
+
+requires = [
+    "PySide6",
+    "chardet",
+    "requests",
+    "ollama",
+    "mistune",
+    "matplotlib",
+    "numpy",
+    "scipy",
+    "pandas",
+]
+test_requires = [
+    "pytest",
+]
+
+[tool.briefcase.app.folderlens.macOS]
+universal_build = true
+requires = [
+    "std-nslog~=1.0.3",
+]
+
+[tool.briefcase.app.folderlens.linux]
+requires = [
+]
+
+[tool.briefcase.app.folderlens.linux.system.debian]
+system_requires = [
+]
+
+system_runtime_requires = [
+    # Derived from https://doc.qt.io/qt-6/linux-requirements.html
+    "libxext6",
+    "libxrender1",
+    "libx11-xcb1",
+    "libxkbcommon-x11-0",
+    "libxcb-image0",
+    "libxcb-cursor0",
+    "libxcb-shape0",
+    "libxcb-randr0",
+    "libxcb-xfixes0",
+    "libxcb-sync1",
+    "libxcb-icccm4",
+    "libxcb-keysyms1",
+    "libfontconfig1",
+    "libsm6",
+    "libice6",
+    "libglib2.0-0",
+    "libgl1",
+    "libegl1",
+    "libdbus-1-3",
+]
+
+[tool.briefcase.app.folderlens.linux.system.rhel]
+system_requires = [
+]
+
+system_runtime_requires = [
+    "qt6-qtbase-gui",
+]
+
+[tool.briefcase.app.folderlens.linux.system.suse]
+system_requires = [
+]
+
+system_runtime_requires = [
+    "libgthread-2_0-0",
+    "libQt6Gui6",
+]
+
+[tool.briefcase.app.folderlens.linux.system.arch]
+system_requires = [
+]
+
+system_runtime_requires = [
+    "qt6-base",
+]
+
+[tool.briefcase.app.folderlens.linux.appimage]
+manylinux = "manylinux_2_28"
+
+system_requires = [
+# ?? FIXME
+]
+
+linuxdeploy_plugins = [
+]
+
+[tool.briefcase.app.folderlens.linux.flatpak]
+flatpak_runtime = "org.kde.Platform"
+flatpak_runtime_version = "6.7"
+flatpak_sdk = "org.kde.Sdk"
+
+[tool.briefcase.app.folderlens.windows]
+requires = [
+]
+
+# Mobile deployments
+[tool.briefcase.app.folderlens.iOS]
+supported = false
+
+[tool.briefcase.app.folderlens.android]
+supported = false
+
+# Web deployments
+[tool.briefcase.app.folderlens.web]
+supported = false
+
