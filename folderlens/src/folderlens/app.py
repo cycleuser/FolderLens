@@ -249,7 +249,7 @@ class FileTreeWidget(QTreeWidget):
 
     def delete_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
-        confirm = QMessageBox.question(self, "Delete确认", f"确定要Delete '{file_path}' 吗？")
+        confirm = QMessageBox.question(self, "Delete Confirmation", f"Sure to Delete '{file_path}' ?")
         if confirm == QMessageBox.Yes:
             try:
                 if item.text(1) == "Directory":
@@ -263,7 +263,7 @@ class FileTreeWidget(QTreeWidget):
                     index = self.indexOfTopLevelItem(item)
                     self.takeTopLevelItem(index)
             except Exception as e:
-                QMessageBox.warning(self, "Delete失败", f"无法Delete '{file_path}': {e}")
+                QMessageBox.warning(self, "Delete Error", f"Fail to Delete '{file_path}': {e}")
 
 class FolderLens(QMainWindow):
     def __init__(self):
@@ -278,7 +278,7 @@ class FolderLens(QMainWindow):
 
         self.base_layout = QVBoxLayout()
         self.button_layout = QHBoxLayout()
-        self.working_dir_label = QLabel("Working Directory: " + self.working_dir)
+        self.working_dir_label = QLabel("Working Path: " + self.working_dir)
 
         # Set up the file system model
         self.model = QFileSystemModel()
@@ -310,10 +310,10 @@ class FolderLens(QMainWindow):
         self.show()
 
     def open_path(self):
-        new_dir = QFileDialog.getExistingDirectory(self, "Select Working Directory")
+        new_dir = QFileDialog.getExistingDirectory(self, "Select Working Path")
         if new_dir:
             self.working_dir = new_dir
-            self.working_dir_label.setText("Working Directory: " + self.working_dir)
+            self.working_dir_label.setText("Working Path: " + self.working_dir)
             self.model.setRootPath(self.working_dir)
             # self.file_tree.setRootIndex(self.model.index(self.working_dir))
             self.file_tree.setPath(self.working_dir) 

@@ -1,5 +1,5 @@
 """
-FolderLens: A tool to show the details of folders and sort them.
+FolderLens: A tool to show the details of folders, then sort and search.
 """
 
 
@@ -39,7 +39,7 @@ except ImportError:
 from datetime import datetime
 from PySide6.QtGui import QAction, QFont, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QComboBox, QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QTreeView,
+    QComboBox, QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QTreeView,
     QListWidgetItem, QMainWindow, QApplication, QMenu, QSizePolicy,
     QTextBrowser, QTextEdit, QTreeWidgetItemIterator, QWidget, QToolBar, QFileDialog, QTableView,
     QVBoxLayout, QHBoxLayout, QWidget, QSlider, QGroupBox, QLabel,
@@ -69,10 +69,8 @@ current_file_path = os.path.abspath(__file__)
 
 # 获取当前文件的目录
 current_directory = os.path.dirname(current_file_path)
-working_directory = os.path.dirname(current_file_path)
 # 改变当前工作目录
 os.chdir(current_directory)
-
 
 class SizeCalculatorSignals(QObject):
     size_computed = Signal(str, object)  # Change int to object to handle large sizes
@@ -123,6 +121,8 @@ class FileTreeWidget(QTreeWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setColumnCount(4)
+        self.setExpandsOnDoubleClick(False)
+        self.itemExpanded.connect(self.on_item_expanded)
         self.setHeaderLabels(["Name", "Type", "Modified", "Size"])
         self.header().setSectionResizeMode(QHeaderView.Interactive)
         self.thread_pool = QThreadPool()
@@ -156,11 +156,16 @@ class FileTreeWidget(QTreeWidget):
                     calculator = SizeCalculator(entry.path)
                     calculator.signals.size_computed.connect(self.update_folder_size)
                     self.thread_pool.start(calculator)
+                    # 默认折叠
+                    item.setExpanded(False)
                 else:
                     # For files, compute size immediately
-                    size = os.path.getsize(entry.path)
-                    item.setText(self.COLUMN_SIZE, self.human_readable_size(size))
-                    item.setData(self.COLUMN_SIZE, Qt.UserRole, size)
+                    try:
+                        size = os.path.getsize(entry.path)
+                        item.setText(self.COLUMN_SIZE, self.human_readable_size(size))
+                        item.setData(self.COLUMN_SIZE, Qt.UserRole, size)
+                    except:
+                        pass
 
                 if parent_item:
                     parent_item.addChild(item)
@@ -168,7 +173,12 @@ class FileTreeWidget(QTreeWidget):
                     self.addTopLevelItem(item)
         except PermissionError:
             pass
-
+    def on_item_expanded(self, item):
+        # Lazy-load children when directory is expanded
+        if item.childCount() == 1 and item.child(0).text(0) == "Loading...":
+            item.takeChild(0)
+            path = item.data(self.COLUMN_NAME, Qt.UserRole)
+            self.populate(path, parent_item=item, recursive=False)
     def update_folder_size(self, path, size):
         iterator = QTreeWidgetItemIterator(self)
         while iterator.value():
@@ -194,23 +204,6 @@ class FileTreeWidget(QTreeWidget):
         self.clear()
         self.populate(new_path)
 
-
-    # def convert_size_to_bytes(self,size_str):
-    #     size_str = size_str.strip().upper()
-    #     try:
-    #         if size_str.endswith('GB'):
-    #             return float(size_str[:-2]) * 1024 ** 3
-    #         elif size_str.endswith('MB'):
-    #             return float(size_str[:-2]) * 1024 ** 2
-    #         elif size_str.endswith('KB'):
-    #             return float(size_str[:-2]) * 1024
-    #         elif size_str.endswith('B'):
-    #             return float(size_str[:-1])
-    #         else:
-    #             return float(size_str)
-    #     except ValueError:
-    #         return 0
-        
     def convert_size_to_bytes(self, size_str):
         import re
         units = {"B": 1, "KB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3, "TB": 1024 ** 4}
@@ -249,7 +242,7 @@ class FileTreeWidget(QTreeWidget):
 
     def delete_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
-        confirm = QMessageBox.question(self, "Delete确认", f"确定要Delete '{file_path}' 吗？")
+        confirm = QMessageBox.question(self, "Delete Confirmation", f"Sure to Delete '{file_path}' ?")
         if confirm == QMessageBox.Yes:
             try:
                 if item.text(1) == "Directory":
@@ -263,7 +256,8 @@ class FileTreeWidget(QTreeWidget):
                     index = self.indexOfTopLevelItem(item)
                     self.takeTopLevelItem(index)
             except Exception as e:
-                QMessageBox.warning(self, "Delete失败", f"无法Delete '{file_path}': {e}")
+                QMessageBox.warning(self, "Delete Error", f"Fail to Delete '{file_path}': {e}")
+
 
 class FolderLens(QMainWindow):
     def __init__(self):
@@ -273,12 +267,13 @@ class FolderLens(QMainWindow):
         self.init_ui()
 
     def init_ui(self):
-        self.setWindowTitle("FolderLens: A tool to show the details of folders and sort them.")
+        self.setWindowTitle("FolderLens: A tool to show the details of folders, then sort and search.")
         self.setGeometry(100, 100, 800, 600)
 
         self.base_layout = QVBoxLayout()
         self.button_layout = QHBoxLayout()
-        self.working_dir_label = QLabel("Working Directory: " + self.working_dir)
+        self.working_dir_input = QLineEdit(self.working_dir)
+        self.working_dir_input.returnPressed.connect(self.change_working_dir)
 
         # Set up the file system model
         self.model = QFileSystemModel()
@@ -286,21 +281,41 @@ class FolderLens(QMainWindow):
         self.model.setFilter(QDir.NoDotAndDotDot | QDir.AllDirs | QDir.Files)
 
         self.file_tree =  FileTreeWidget()
+        self.file_tree.setItemsExpandable(True)  # 使左侧可折叠
 
-        self.base_layout.addWidget(self.working_dir_label)
+        # self.base_layout.addWidget(self.working_dir_input)
         self.base_layout.addWidget(self.file_tree)
 
         # Create buttons
         self.open_path_button = QPushButton("Open Path")
         self.open_path_button.clicked.connect(self.open_path)
 
-        # Add buttons to layout
-        # self.button_layout.addWidget(self.open_path_button)
-        # self.base_layout.addLayout(self.button_layout)
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Enter file/folder name")
+        self.search_input.returnPressed.connect(self.perform_search)  # 回车搜索
+
+        self.search_button = QPushButton("Search")
+        self.search_button.clicked.connect(self.perform_search)
+
+        self.clear_button = QPushButton("Clear")
+        # self.clear_button.clicked.connect(self.search_input.clear)
+        self.clear_button.clicked.connect(self.clear_search)
+
 
         self.toolbar = QToolBar("Main Toolbar")
         self.addToolBar(self.toolbar)
         self.toolbar.addWidget(self.open_path_button)
+        self.toolbar.addWidget(self.working_dir_input)
+        # self.toolbar.addWidget(self.search_input)
+        # self.toolbar.addWidget(self.search_button)
+        # self.toolbar.addWidget(self.clear_button)
+
+        
+        # Add buttons to layout
+        self.button_layout.addWidget(self.search_input)
+        self.button_layout.addWidget(self.search_button)
+        self.button_layout.addWidget(self.clear_button)
+        self.base_layout.addLayout(self.button_layout)
 
         # Set main widget
         self.main_widget = QWidget()
@@ -310,46 +325,41 @@ class FolderLens(QMainWindow):
         self.show()
 
     def open_path(self):
-        new_dir = QFileDialog.getExistingDirectory(self, "Select Working Directory")
+        new_dir = QFileDialog.getExistingDirectory(self, "Select Working Path")
         if new_dir:
             self.working_dir = new_dir
-            self.working_dir_label.setText("Working Directory: " + self.working_dir)
+            self.working_dir_input.setText(self.working_dir)
             self.model.setRootPath(self.working_dir)
             # self.file_tree.setRootIndex(self.model.index(self.working_dir))
             self.file_tree.setPath(self.working_dir) 
             os.chdir(self.working_dir)
 
-    def ClassifyByFileType(self):
-        """
-        Classify files by their type (e.g., mp4, jpg) and move them into corresponding subfolders.
-        """
-        try:
-            # List all items in the working directory
-            for file in os.listdir(self.working_dir):
-                file_path = os.path.join(self.working_dir, file)
-                # Check if it's a file
-                if os.path.isfile(file_path):
-                    _, ext = os.path.splitext(file)
-                    ext = ext.lower().strip('.')
-                    if ext == '':
-                        ext = 'no_extension'
-                    ext_dir = os.path.join(self.working_dir, ext)
-                    # Create the extension directory if it doesn't exist
-                    if not os.path.exists(ext_dir):
-                        os.makedirs(ext_dir)
-                        print(f"Created directory: {ext_dir}")
-                    dst_file = os.path.join(ext_dir, file)
-                    # Move the file if it's not already in the target directory
-                    if file_path != dst_file:
-                        shutil.move(file_path, dst_file)
-                        print(f"Moved {file_path} to {dst_file}")
-            # Refresh the model to reflect changes
-            self.refresh_model()
-            print("ClassifyByFileType completed successfully.")
-            QMessageBox.information(self, "Operation Completed", "Classify by File Type completed successfully.")
-        except Exception as e:
-            print(f"Error classifying files: {e}")
-            QMessageBox.critical(self, "Error", f"An error occurred in ClassifyByFileType: {e}")
+    def change_working_dir(self):
+        new_path = self.working_dir_input.text()
+        if os.path.isdir(new_path):
+            self.working_dir = new_path
+            self.model.setRootPath(self.working_dir)
+            self.file_tree.setPath(self.working_dir)
+            os.chdir(self.working_dir)
+        else:
+            QMessageBox.warning(self, "Invalid Path", "The path does not exist.")
+    
+    def perform_search(self):
+        query = self.search_input.text().lower()
+        def matches_filter(item):
+            return query in item.text(FileTreeWidget.COLUMN_NAME).lower()
+        iterator = QTreeWidgetItemIterator(self.file_tree)
+        while iterator.value():
+            item = iterator.value()
+            item.setHidden(not matches_filter(item))
+            iterator += 1
+
+    def clear_search(self):
+        self.search_input.clear()
+        self.file_tree.clear()
+        self.file_tree.populate(self.working_dir)
+
+
 
 def main():
     app_module = sys.modules["__main__"].__package__
@@ -361,8 +371,6 @@ def main():
     app = QApplication(sys.argv)
     main_window = FolderLens()
     sys.exit(app.exec())
-
-
 
 if __name__ == '__main__':
     app = QApplication(sys.argv)
