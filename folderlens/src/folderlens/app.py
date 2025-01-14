@@ -5,6 +5,7 @@ FolderLens: A tool to show the details of folders, then sort and search.
 
 import importlib.metadata
 import sys
+import threading
 import time
 import base64
 import tempfile
@@ -46,7 +47,7 @@ from PySide6.QtWidgets import (
     QWidgetAction, QPushButton, QSizePolicy, QMessageBox, QFileSystemModel, QTreeWidget, QTreeWidgetItem, QMenu
 )
 from PySide6.QtCore import (
-    QAbstractTableModel, QModelIndex, QObject, QRunnable, QSize, QThreadPool, QVariantAnimation, Qt, QTranslator, QLocale, QLibraryInfo, QDir, Signal
+    QAbstractTableModel, QCoreApplication, QModelIndex, QObject, QRunnable, QSize, QThreadPool, QVariantAnimation, Qt, QTranslator, QLocale, QLibraryInfo, QDir, Signal
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
@@ -123,7 +124,12 @@ class FileTreeWidget(QTreeWidget):
         self.setColumnCount(4)
         self.setExpandsOnDoubleClick(False)
         self.itemExpanded.connect(self.on_item_expanded)
-        self.setHeaderLabels(["Name", "Type", "Modified", "Size"])
+        self.setHeaderLabels([
+            QCoreApplication.translate("FileTreeWidget", "Name"),
+            QCoreApplication.translate("FileTreeWidget", "Type"),
+            QCoreApplication.translate("FileTreeWidget", "Modified"),
+            QCoreApplication.translate("FileTreeWidget", "Size")
+        ])
         self.header().setSectionResizeMode(QHeaderView.Interactive)
         self.thread_pool = QThreadPool()
         self.size_cache = {}
@@ -151,7 +157,7 @@ class FileTreeWidget(QTreeWidget):
 
                 if entry.is_dir():
                     # Show placeholder text for folders; size is computed asynchronously
-                    item.setText(self.COLUMN_SIZE, "Calculating...")
+                    item.setText(self.COLUMN_SIZE, QCoreApplication.translate("FileTreeWidget","Loading..."))
                     item.setData(self.COLUMN_SIZE, Qt.UserRole, 0)
                     calculator = SizeCalculator(entry.path)
                     calculator.signals.size_computed.connect(self.update_folder_size)
@@ -175,7 +181,7 @@ class FileTreeWidget(QTreeWidget):
             pass
     def on_item_expanded(self, item):
         # Lazy-load children when directory is expanded
-        if item.childCount() == 1 and item.child(0).text(0) == "Loading...":
+        if item.childCount() == 1 and item.child(0).text(0) == QCoreApplication.translate("Loading..."):
             item.takeChild(0)
             path = item.data(self.COLUMN_NAME, Qt.UserRole)
             self.populate(path, parent_item=item, recursive=False)
@@ -222,8 +228,8 @@ class FileTreeWidget(QTreeWidget):
         item = self.itemAt(position)
         if item:
             menu = QMenu(self)
-            open_action = menu.addAction("Open")
-            delete_action = menu.addAction("Delete")
+            open_action = menu.addAction(QCoreApplication.translate("FileTreeWidget", "Open"))
+            delete_action = menu.addAction(QCoreApplication.translate("FileTreeWidget", "Delete"))
             action = menu.exec(self.viewport().mapToGlobal(position))
             if action == open_action:
                 self.open_item(item)
@@ -232,8 +238,8 @@ class FileTreeWidget(QTreeWidget):
 
     def open_item(self, item):
         file_path = item.data(self.COLUMN_NAME, Qt.UserRole)
-        print(f"Opening {file_path}")
-        if item.text(self.COLUMN_TYPE) == "Directory":
+        print(QCoreApplication.translate("FileTreeWidget", "Opening ") + file_path)
+        if item.text(self.COLUMN_TYPE) == QCoreApplication.translate("FileTreeWidget", "Directory"):
             item.setExpanded(not item.isExpanded())
             if item.childCount() == 0:
                 self.populate(file_path, parent_item=item)
@@ -242,10 +248,14 @@ class FileTreeWidget(QTreeWidget):
 
     def delete_item(self, item):
         file_path = os.path.join(os.getcwd(), item.text(0))
-        confirm = QMessageBox.question(self, "Delete Confirmation", f"Sure to Delete '{file_path}' ?")
+        confirm = QMessageBox.question(
+            self,
+            QCoreApplication.translate("FileTreeWidget", "Delete Confirmation"),
+            QCoreApplication.translate("FileTreeWidget", "Sure to Delete '{}' ?").format(file_path)
+        )
         if confirm == QMessageBox.Yes:
             try:
-                if item.text(1) == "Directory":
+                if item.text(1) == QCoreApplication.translate("FileTreeWidget", "Directory"):
                     os.rmdir(file_path)
                 else:
                     os.remove(file_path)
@@ -256,18 +266,32 @@ class FileTreeWidget(QTreeWidget):
                     index = self.indexOfTopLevelItem(item)
                     self.takeTopLevelItem(index)
             except Exception as e:
-                QMessageBox.warning(self, "Delete Error", f"Fail to Delete '{file_path}': {e}")
+                QMessageBox.warning(
+                    self,
+                    QCoreApplication.translate("FileTreeWidget", "Delete Error"),
+                    QCoreApplication.translate("FileTreeWidget", "Fail to Delete '{}': {}").format(file_path, e)
+                )
 
+    def retranslateUi(self):
+        self.setHeaderLabels([
+            QCoreApplication.translate("FileTreeWidget", "Name"),
+            QCoreApplication.translate("FileTreeWidget", "Type"),
+            QCoreApplication.translate("FileTreeWidget", "Modified"),
+            QCoreApplication.translate("FileTreeWidget", "Size")
+        ])
 
 class FolderLens(QMainWindow):
     def __init__(self):
         super().__init__()
         self.working_dir = current_directory
         # Initialize UI
+        
+        self.translator = QTranslator(self)
         self.init_ui()
+        # self.setLanguage()
 
     def init_ui(self):
-        self.setWindowTitle("FolderLens: A tool to show the details of folders, then sort and search.")
+        self.setWindowTitle(QCoreApplication.translate("FolderLens", "FolderLens: A tool to show the details of folders, then sort and search."))
         self.setGeometry(100, 100, 800, 600)
 
         self.base_layout = QVBoxLayout()
@@ -287,28 +311,32 @@ class FolderLens(QMainWindow):
         self.base_layout.addWidget(self.file_tree)
 
         # Create buttons
-        self.open_path_button = QPushButton("Open Path")
+        self.open_path_button = QPushButton(QCoreApplication.translate("FolderLens", "Open Path"))
         self.open_path_button.clicked.connect(self.open_path)
-
+        
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Enter file/folder name")
+        self.search_input.setPlaceholderText(QCoreApplication.translate("FolderLens", "Enter file/folder name"))
         self.search_input.returnPressed.connect(self.perform_search)  # 回车搜索
 
-        self.search_button = QPushButton("Search")
+        self.search_button = QPushButton(QCoreApplication.translate("FolderLens", "Search"))
         self.search_button.clicked.connect(self.perform_search)
 
-        self.clear_button = QPushButton("Clear")
-        # self.clear_button.clicked.connect(self.search_input.clear)
+        self.clear_button = QPushButton(QCoreApplication.translate("FolderLens", "Clear"))
         self.clear_button.clicked.connect(self.clear_search)
 
-
-        self.toolbar = QToolBar("Main Toolbar")
+        self.toolbar = QToolBar(QCoreApplication.translate("FolderLens", "Main Toolbar"))
         self.addToolBar(self.toolbar)
         self.toolbar.addWidget(self.open_path_button)
         self.toolbar.addWidget(self.working_dir_input)
-        # self.toolbar.addWidget(self.search_input)
-        # self.toolbar.addWidget(self.search_button)
-        # self.toolbar.addWidget(self.clear_button)
+        
+        self.language_label = QLabel(QCoreApplication.translate("FolderLens", "Language"))
+        self.language_selector = QComboBox(self)     
+        self.qm_files = [file for file in os.listdir()  if file.endswith('.qm')]
+        # print(self.qm_files)
+        self.language_selector.addItems(self.qm_files)
+        self.language_selector.currentTextChanged.connect(self.setLanguage)
+        self.toolbar.addWidget(self.language_label)
+        self.toolbar.addWidget(self.language_selector)    
 
         
         # Add buttons to layout
@@ -321,18 +349,40 @@ class FolderLens(QMainWindow):
         self.main_widget = QWidget()
         self.main_widget.setLayout(self.base_layout)
         self.setCentralWidget(self.main_widget)
-
         self.show()
 
     def open_path(self):
-        new_dir = QFileDialog.getExistingDirectory(self, "Select Working Path")
+        new_dir = QFileDialog.getExistingDirectory(self, QCoreApplication.translate("FolderLens", "Select Working Path"), self.working_dir)
         if new_dir:
+            # QMessageBox.information(self, QCoreApplication.translate("FolderLens", "Path Valid"), QCoreApplication.translate("FolderLens", "Switched to the new path."))
             self.working_dir = new_dir
-            self.working_dir_input.setText(self.working_dir)
             self.model.setRootPath(self.working_dir)
-            # self.file_tree.setRootIndex(self.model.index(self.working_dir))
-            self.file_tree.setPath(self.working_dir) 
+            self.file_tree.setPath(self.working_dir)
             os.chdir(self.working_dir)
+        else:
+            # QMessageBox.warning(self, QCoreApplication.translate("FolderLens", "Invalid Path"), QCoreApplication.translate("FolderLens", "The entered path is invalid, please re-enter."))
+            pass
+    def retranslateUi(self):
+        # 更新窗口标题
+        self.setWindowTitle(QCoreApplication.translate("FolderLens", "FolderLens: A tool to show the details of folders, then sort and search."))
+        # 更新工具栏文本
+        self.open_path_button.setText(QCoreApplication.translate("FolderLens", "Open Path"))
+        self.search_input.setPlaceholderText(QCoreApplication.translate("FolderLens", "Enter file/folder name"))
+        self.search_button.setText(QCoreApplication.translate("FolderLens", "Search"))
+        self.clear_button.setText(QCoreApplication.translate("FolderLens", "Clear"))
+        self.toolbar.setWindowTitle(QCoreApplication.translate("FolderLens", "Main Toolbar"))
+        self.language_label.setText(QCoreApplication.translate("FolderLens", "Language"))
+        
+        # 调用 FileTreeWidget 的 retranslateUi 方法
+        self.file_tree.retranslateUi()
+
+    def setLanguage(self):                
+        # 加载.qm文件
+        self.translation = self.language_selector.currentText()
+        print(self.translation)
+        self.translator.load(self.translation)
+        QApplication.installTranslator(self.translator)
+        self.retranslateUi()
 
     def change_working_dir(self):
         new_path = self.working_dir_input.text()
@@ -342,7 +392,8 @@ class FolderLens(QMainWindow):
             self.file_tree.setPath(self.working_dir)
             os.chdir(self.working_dir)
         else:
-            QMessageBox.warning(self, "Invalid Path", "The path does not exist.")
+            # QMessageBox.warning(self, QCoreApplication.translate("Invalid Path"), QCoreApplication.translate("The path does not exist."))
+            pass
     
     def perform_search(self):
         query = self.search_input.text().lower()
