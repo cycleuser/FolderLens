@@ -1,80 +1,42 @@
 """
 FolderLens :现代操作系统下基于语义检索思想实现的复合文件夹与文件遍历管理与快速检索工具
 版本号：1.0.0
-FolderLens: A tool to show the details of folders, then sort and search.
-version:1.0.0
-"""
 
+FolderLens: A modern file and folder navigation, management and search tool based on semantic retrieval
+Version: 1.0.0
+"""
 
 import importlib.metadata
 import sys
-import threading
 import time
-import base64
-import tempfile
-import json
-import pickle
-import shutil
-import sqlite3
-import re
 import os
-import numpy as np
-import itertools
-import math
-import ollama
-import mistune
-import chardet
 
-import matplotlib.cm as cm
-import matplotlib.colors as mcolors
-import matplotlib.pyplot as plt
-from matplotlib.font_manager import FontProperties
-from matplotlib.path import Path
-from matplotlib.patches import ConnectionStyle, Polygon
-from matplotlib.collections import PatchCollection
-from matplotlib import collections
-
-try:
-    from importlib import metadata as importlib_metadata
-except ImportError:
-    # Backwards compatibility - importlib.metadata was added in Python 3.8
-    import importlib_metadata
-
-from datetime import datetime
-from PySide6.QtGui import QAction, QFont, QGuiApplication, QKeySequence, QShortcut
-from PySide6.QtWidgets import (
-    QComboBox, QAbstractItemView, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QTreeView,
-    QListWidgetItem, QMainWindow, QApplication, QMenu, QSizePolicy,
-    QTextBrowser, QTextEdit, QTreeWidgetItemIterator, QWidget, QToolBar, QFileDialog, QTableView,
-    QVBoxLayout, QHBoxLayout, QWidget, QSlider, QGroupBox, QLabel,
-    QWidgetAction, QPushButton, QSizePolicy, QMessageBox, QFileSystemModel, QTreeWidget, QTreeWidgetItem, QMenu
-)
+# Qt imports - organized by module
 from PySide6.QtCore import (
-    QAbstractTableModel, QCoreApplication, QModelIndex, QObject, QRunnable, QSize, QThreadPool, QVariantAnimation, Qt, QTranslator, QLocale, QLibraryInfo, QDir, Signal
+    QCoreApplication, QDir, QObject, QRunnable, QThreadPool, Qt, QTranslator, Signal
 )
-from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtGui import QAction, QGuiApplication
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QFileDialog, QFileSystemModel, QHeaderView, QLabel, QLineEdit, QMainWindow, 
+    QMenu, QMessageBox, QPushButton, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator,
+    QToolBar, QVBoxLayout, QHBoxLayout, QWidget
+)
 
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
-from matplotlib.figure import Figure
-import pandas as pd
-from PySide6.QtGui import QGuiApplication
-
-from PySide6.QtCore import QAbstractTableModel, Qt, QModelIndex
-
-from scipy.stats import gmean
-
-plt.rcParams['font.family'] = 'serif'
-plt.rcParams['font.serif'] = ['Times New Roman'] + plt.rcParams['font.serif']
-plt.rcParams['svg.fonttype'] = 'none'
-plt.rcParams['pdf.fonttype'] = 'truetype'
-
-# 获取当前文件的绝对路径
+# Set working directory to current file location
 current_file_path = os.path.abspath(__file__)
-
-# 获取当前文件的目录
 current_directory = os.path.dirname(current_file_path)
-# 改变当前工作目录
 os.chdir(current_directory)
+
+
+class SizeCalculatorSignals(QObject):
+    size_computed = Signal(str, object)  # Object to handle large sizes
+
+class SizeCalculator(QRunnable):
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+        self.signals = SizeCalculatorSignals()
+
 
 class SizeCalculatorSignals(QObject):
     size_computed = Signal(str, object)  # Change int to object to handle large sizes
