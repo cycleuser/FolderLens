@@ -1,5 +1,8 @@
 """
+FolderLens :现代操作系统下基于语义检索思想实现的复合文件夹与文件遍历管理与快速检索工具
+版本号：1.0.0
 FolderLens: A tool to show the details of folders, then sort and search.
+version:1.0.0
 """
 
 
