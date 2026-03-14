@@ -1,84 +1,92 @@
 # FolderLens
 
-A modern file and folder navigation, management and search tool built with PySide6 (Qt for Python).
+A modern file and folder navigation, management, and search tool built with PySide6 (Qt for Python).
 
-一个基于 PySide6 (Qt for Python) 构建的现代化文件和文件夹导航、管理和搜索工具。
+![](./images/01_Start.png)
 
-## Features 功能特性
+## Features
 
-- **File Browser 文件浏览器**: Tree-based file browser with detailed information (name, type, modified date, size) / 树状文件浏览器，显示详细信息（名称、类型、修改日期、大小）
-- **Async Size Calculation 异步大小计算**: Folder sizes are calculated asynchronously in the background / 文件夹大小在后台异步计算
-- **Search & Filter 搜索与过滤**: Real-time search and filtering by file/folder name / 实时搜索和按名称过滤
-- **Multi-language Support 多语言支持**: Built-in support for English and Chinese / 内置中英文支持
-- **Context Menu 右键菜单**: Right-click context menu for file operations (open, delete) / 右键菜单进行文件操作（打开、删除）
-- **Cross-platform 跨平台**: Works on Windows, macOS, and Linux / 支持 Windows、macOS 和 Linux
+- **File Browser**: Tree-based file browser with detailed information (name, type, modified date, size).
+- **Async Size Calculation**: Folder sizes are calculated asynchronously in the background to keep the UI responsive.
+- **Search & Filter**: Real-time search and filtering by file/folder name.
+- **Multi-language Support**: Built-in support for English and Chinese.
+- **Context Menu**: Right-click context menu for file operations (open, delete, copy path, etc.).
+- **Cross-platform**: Works on Windows, macOS, and Linux.
 
-## Installation 安装
+## Installation
 
-### From PyPI (Recommended 推荐)
+### From PyPI (Recommended)
+
+You can install FolderLens directly from PyPI:
 
 ```bash
 pip install folderlens
 ```
 
-### From Source 从源码安装
+### From Source (Git)
 
-```bash
-git clone https://github.com/EasyCam/FolderLens.git
-cd FolderLens
-pip install -e .
-```
+To install the latest version from the source code:
 
-### For Development 开发模式安装
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/EasyCam/FolderLens.git
+   cd FolderLens
+   ```
 
-```bash
-pip install -e ".[dev]"
-```
+2. Install the package in editable mode:
+   ```bash
+   pip install -e .
+   ```
 
-## Usage 使用方法
+   For development, you can install with development dependencies:
+   ```bash
+   pip install -e ".[dev]"
+   ```
 
-### Command Line 命令行
+## Usage
+
+### Command Line
+
+After installation, you can run FolderLens from the command line:
 
 ```bash
 folderlens
 ```
 
-### As a Python Module 作为 Python 模块
+### Python Module
 
-```python
-from folderlens import main
-main()
-```
-
-Or run directly:
+You can also run it as a Python module:
 
 ```bash
 python -m folderlens
 ```
 
-## Requirements 依赖
+Or import it in your Python script:
+
+```python
+from folderlens.app import main
+main()
+```
+
+## Screenshots
+
+### Open Folder
+![](./images/02_OpenPath.png)
+
+### Change Language
+![](./images/03_ChangeLang.png)
+
+### Search
+![](./images/04_Search.png)
+
+### Clear View
+![](./images/05_Clear.png)
+
+## Requirements
 
 - Python 3.8+
 - PySide6 >= 6.4.0
 
-## Development 开发
+## License
 
-### Build Package 构建包
-
-```bash
-python -m build
-```
-
-### Upload to PyPI 上传到 PyPI
-
-```bash
-twine upload dist/*
-```
-
-## License 许可证
-
-MIT License
-
-## Author 作者
-
-Frederick
+GPLv3 License
