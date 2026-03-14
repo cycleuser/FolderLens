@@ -4,144 +4,239 @@
 <context>
     <name>FileTreeWidget</name>
     <message>
-        <location filename="app_partially.py" line="127"/>
-        <location filename="app_partially.py" line="276"/>
         <source>Name</source>
         <translation>名称</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="128"/>
-        <location filename="app_partially.py" line="277"/>
         <source>Type</source>
         <translation>类型</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="129"/>
-        <location filename="app_partially.py" line="278"/>
         <source>Modified</source>
         <translation>修改日期</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="131"/>
-        <location filename="app_partially.py" line="280"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="159"/>
-        <source>Loading...</source>
-        <translation>加载中</translation>
+        <source>Calculating...</source>
+        <translation>计算中...</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="230"/>
-        <source>Open</source>
-        <translation>打开</translation>
-    </message>
-    <message>
-        <location filename="app_partially.py" line="231"/>
-        <source>Delete</source>
-        <translation>删除</translation>
-    </message>
-    <message>
-        <location filename="app_partially.py" line="240"/>
-        <source>Opening </source>
-        <translation>打开中</translation>
-    </message>
-    <message>
-        <location filename="app_partially.py" line="242"/>
-        <location filename="app_partially.py" line="258"/>
         <source>Directory</source>
         <translation>文件夹</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="252"/>
+        <source>File</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Show in Explorer</source>
+        <translation>在资源管理器中显示</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>剪切</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>复制</translation>
+    </message>
+    <message>
+        <source>Copy Path</source>
+        <translation>复制路径</translation>
+    </message>
+    <message>
+        <source>Copy Name</source>
+        <translation>复制名称</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>重命名</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>新建文件夹</translation>
+    </message>
+    <message>
+        <source>New File</source>
+        <translation>新建文件</translation>
+    </message>
+    <message>
+        <source>Properties</source>
+        <translation>属性</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
         <source>Delete Confirmation</source>
         <translation>确认删除</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="253"/>
-        <source>Sure to Delete &apos;{}&apos; ?</source>
-        <translation>确认删除 &apos;{}&apos; ?</translation>
+        <source>Are you sure you want to delete {} item(s)?
+
+{}</source>
+        <translation>确定要删除 {} 个项目吗？
+
+{}</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="270"/>
         <source>Delete Error</source>
         <translation>删除错误</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="271"/>
-        <source>Fail to Delete &apos;{}&apos;: {}</source>
-        <translation>删除失败 &apos;{}&apos;: {}</translation>
+        <source>Failed to delete '{}': {}</source>
+        <translation>删除 '{}' 失败: {}</translation>
+    </message>
+    <message>
+        <source>Permission Denied</source>
+        <translation>权限被拒绝</translation>
+    </message>
+    <message>
+        <source>Cannot access: {}</source>
+        <translation>无法访问: {}</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <source>Folder name:</source>
+        <translation>文件夹名称:</translation>
+    </message>
+    <message>
+        <source>File name:</source>
+        <translation>文件名称:</translation>
+    </message>
+    <message>
+        <source>Folder already exists.</source>
+        <translation>文件夹已存在。</translation>
+    </message>
+    <message>
+        <source>File already exists.</source>
+        <translation>文件已存在。</translation>
+    </message>
+    <message>
+        <source>New name:</source>
+        <translation>新名称:</translation>
+    </message>
+    <message>
+        <source>Name already exists.</source>
+        <translation>名称已存在。</translation>
+    </message>
+    <message>
+        <source>Rename Error</source>
+        <translation>重命名错误</translation>
+    </message>
+    <message>
+        <source>File Exists</source>
+        <translation>文件已存在</translation>
+    </message>
+    <message>
+        <source>'{}' already exists. Overwrite?</source>
+        <translation>'{}' 已存在。是否覆盖？</translation>
+    </message>
+    <message>
+        <source>Copy Error</source>
+        <translation>复制错误</translation>
+    </message>
+    <message>
+        <source>Failed to copy '{}': {}</source>
+        <translation>复制 '{}' 失败: {}</translation>
+    </message>
+    <message>
+        <source>Created</source>
+        <translation>创建时间</translation>
+    </message>
+    <message>
+        <source>Accessed</source>
+        <translation>访问时间</translation>
+    </message>
+    <message>
+        <source>Path</source>
+        <translation>路径</translation>
+    </message>
+    <message>
+        <source>Permissions</source>
+        <translation>权限</translation>
     </message>
 </context>
 <context>
     <name>FolderLens</name>
     <message>
-        <location filename="app_partially.py" line="293"/>
-        <location filename="app_partially.py" line="366"/>
-        <source>FolderLens: A tool to show the details of folders, then sort and search.</source>
-        <translation>文件透镜：一个显示文件和文件夹大小以及排序搜索工具</translation>
+        <source>FolderLens - File Browser &amp; Manager</source>
+        <translation>FolderLens - 文件浏览器与管理器</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="313"/>
-        <location filename="app_partially.py" line="368"/>
         <source>Open Path</source>
         <translation>打开路径</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="317"/>
-        <location filename="app_partially.py" line="369"/>
+        <source>Up</source>
+        <translation>上级</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
         <source>Enter file/folder name</source>
         <translation>输入文件/文件夹名称</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="320"/>
-        <location filename="app_partially.py" line="370"/>
         <source>Search</source>
         <translation>搜索</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="323"/>
-        <location filename="app_partially.py" line="371"/>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="326"/>
-        <location filename="app_partially.py" line="372"/>
         <source>Main Toolbar</source>
-        <translation>主菜单</translation>
+        <translation>主工具栏</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="331"/>
-        <location filename="app_partially.py" line="373"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="355"/>
         <source>Select Working Path</source>
-        <translation>选择路径</translation>
+        <translation>选择工作路径</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="357"/>
-        <source>Path Valid</source>
-        <translation>路径有效</translation>
-    </message>
-    <message>
-        <location filename="app_partially.py" line="357"/>
-        <source>Switched to the new path.</source>
-        <translation>切换到新路径</translation>
-    </message>
-    <message>
-        <location filename="app_partially.py" line="363"/>
         <source>Invalid Path</source>
         <translation>无效路径</translation>
     </message>
     <message>
-        <location filename="app_partially.py" line="363"/>
         <source>The entered path is invalid, please re-enter.</source>
-        <translation>输入路径无效，请重新输入</translation>
+        <translation>输入的路径无效，请重新输入。</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>就绪</translation>
+    </message>
+    <message>
+        <source>Current: {}</source>
+        <translation>当前: {}</translation>
+    </message>
+    <message>
+        <source>Found {} item(s)</source>
+        <translation>找到 {} 个项目</translation>
     </message>
 </context>
 </TS>
