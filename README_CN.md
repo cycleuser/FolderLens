@@ -7,7 +7,7 @@
 
 FolderLens 是一款基于 PySide6 (Qt for Python) 构建的现代化文件和文件夹导航、管理和搜索工具。它提供直观的文件系统浏览体验，支持异步计算文件夹大小、实时搜索以及基本的文件操作。
 
-![](./images/01_Start.png)
+![](images/01_Start.png)
 
 主要功能包括：
 - **文件浏览**：以树状结构显示文件系统，包含名称、类型、修改时间和大小等详细信息。
@@ -74,22 +74,22 @@ python -m folderlens
 #### 文件夹选择
 点击"打开路径"按钮或在路径输入框中输入目标路径并按回车。软件会更新文件树显示选定目录的内容，并在后台异步计算文件夹大小。
 
-![](./images/02_OpenPath.png)
+![](images/02_OpenPath.png)
 
 #### 修改语言
 在顶部工具栏中选择语言下拉框，即可切换中英文界面。
 
-![](./images/03_ChangeLang.png)
+![](images/03_ChangeLang.png)
 
 #### 搜索功能
 在底部操作栏的搜索框中输入关键字，即可实时过滤显示匹配的文件和文件夹。
 
-![](./images/04_Search.png)
+![](images/04_Search.png)
 
 #### 清空视图
 点击底部操作栏的清除按钮，可以清空当前视图。
 
-![](./images/05_Clear.png)
+![](images/05_Clear.png)
 
 ## 5. 协议
 

@@ -2,7 +2,7 @@
 
 A modern file and folder navigation, management, and search tool built with PySide6 (Qt for Python).
 
-![](./images/01_Start.png)
+![](images/01_Start.png)
 
 ## Features
 
@@ -71,16 +71,16 @@ main()
 ## Screenshots
 
 ### Open Folder
-![](./images/02_OpenPath.png)
+![](images/02_OpenPath.png)
 
 ### Change Language
-![](./images/03_ChangeLang.png)
+![](images/03_ChangeLang.png)
 
 ### Search
-![](./images/04_Search.png)
+![](images/04_Search.png)
 
 ### Clear View
-![](./images/05_Clear.png)
+![](images/05_Clear.png)
 
 ## Requirements
 

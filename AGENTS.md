@@ -1,65 +1,21 @@
 # AGENTS.md
 
-This document provides guidelines for AI coding agents working in the FolderLens repository.
+Guidelines for AI coding agents working in the FolderLens repository.
 
 ## Project Overview
 
-FolderLens is a Python GUI application for browsing, searching, and managing files and folders. Built with PySide6 (Qt for Python), it provides a tree-based file browser with features like async folder size calculation, search/filter, multi-language support, and context menu actions.
+FolderLens is a Python GUI application for browsing, searching, and managing files and folders. Built with PySide6 (Qt for Python), it provides a tree-based file browser with async folder size calculation, search/filter, multi-language support, and context menu actions.
 
 ## Build, Run, and Test Commands
 
-### Installation
-
 ```bash
-# Install from PyPI (recommended)
-pip install folderlens
-
-# Install from source (editable mode)
-pip install -e .
-
-# Install with dev dependencies
+# Install (editable mode with dev dependencies)
 pip install -e ".[dev]"
 
-# Legacy: Install dependencies only
-pip install -r requirements.txt
-```
-
-### Running the Application
-
-```bash
-# After pip install
+# Run the application
 folderlens
+# Or: python -m folderlens
 
-# Or as Python module
-python -m folderlens
-
-# Or run directly from source
-python folderlens/src/folderlens/app.py
-```
-
-### Building for PyPI
-
-```bash
-# Build source distribution and wheel
-python -m build
-
-# Upload to PyPI
-twine upload dist/*
-```
-
-### Building with Briefcase (Desktop App)
-
-```bash
-cd folderlens
-briefcase create       # Create platform bundle
-briefcase build        # Build the application
-briefcase run          # Run the built application
-briefcase package      # Package for distribution
-```
-
-### Testing
-
-```bash
 # Run all tests
 pytest folderlens/tests/
 
@@ -71,40 +27,32 @@ pytest folderlens/tests/test_app.py::test_first
 
 # Run tests with verbose output
 pytest folderlens/tests/ -v
-```
 
-### Linting and Type Checking
-
-```bash
-# Ruff for linting
+# Linting
 ruff check folderlens/src/
 
-# Type checking with mypy
+# Type checking
 mypy folderlens/src/folderlens/
+
+# Build for PyPI
+python -m build
 ```
 
 ## Code Style Guidelines
 
 ### Imports
 
-Organize imports in the following order, separated by blank lines:
-
-1. **Standard library imports** (alphabetically grouped)
-2. **Third-party imports** (grouped by package, alphabetically within groups)
-3. **Local imports** (last)
+Organize imports in order: standard library, third-party, local. Separate groups with blank lines.
 
 ```python
-# Standard library
 import os
 import sys
-import time
+from pathlib import Path
 
-# Third-party - Qt imports organized by module
 from PySide6.QtCore import QCoreApplication, Signal, Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
+from PySide6.QtWidgets import QApplication, QMainWindow
 
-# Local imports
 from folderlens.submodule import SomeClass
 ```
 
@@ -113,64 +61,70 @@ from folderlens.submodule import SomeClass
 | Type | Convention | Example |
 |------|------------|---------|
 | Classes | PascalCase | `FolderLens`, `FileTreeWidget`, `SizeCalculator` |
-| Functions/Methods | snake_case | `calculate_folder_size`, `human_readable_size` |
+| Functions/Methods | snake_case | `calculate_folder_size`, `get_file_info` |
 | Constants | UPPER_SNAKE_CASE | `COLUMN_NAME`, `COLUMN_SIZE` |
-| Private methods | _leading_underscore | `_internal_helper` |
+| Private methods | _leading_underscore | `_on_item_expanded`, `_get_paste_target` |
 | Signals | snake_case | `size_computed` |
-| Slot methods | snake_case | `on_item_expanded` |
+| Slot handlers | snake_case with `on_` prefix | `on_item_expanded` |
+
+### Type Hints
+
+Use Python 3.10+ union syntax (`str | None` instead of `Optional[str]`). Add type hints to function parameters and return values:
+
+```python
+def _human_readable_size(self, size: int | float, decimal_places: int = 2) -> str:
+def populate(self, path: str | None = None, parent_item: QTreeWidgetItem | None = None):
+def _get_selected_paths(self) -> list:
+```
 
 ### Code Formatting
 
-- Use 4 spaces for indentation (no tabs)
-- Maximum line length: 100 characters (flexible)
-- Blank lines between class methods
+- 4 spaces for indentation (no tabs)
+- Maximum line length: ~100 characters (flexible)
+- Blank line between class methods
 - Two blank lines between top-level definitions
+- Minimal inline comments; prefer self-documenting code
 
 ### Error Handling
 
-Use try/except blocks with specific exception types:
+Use specific exception types. For user-facing errors, use `QMessageBox`:
 
 ```python
-# Good: Specific exception handling
+# Silent handling for file operations
 try:
     size = os.path.getsize(entry.path)
 except OSError:
     pass
 
-# For user-facing errors, use QMessageBox
+# User-facing errors
 try:
     os.remove(file_path)
 except Exception as e:
     QMessageBox.warning(
         self,
-        QCoreApplication.translate("FileTreeWidget", "Delete Error"),
-        f"Failed to delete: {e}"
+        QCoreApplication.translate("FileTreeWidget", "Error"),
+        str(e)
     )
 ```
 
 ### Qt-Specific Patterns
 
-#### Signal/Slot Connections
-
+**Signal/Slot Connections:**
 ```python
-self.itemExpanded.connect(self.on_item_expanded)
-self.search_button.clicked.connect(self.perform_search)
+self.itemExpanded.connect(self._on_item_expanded)
+self.search_button.clicked.connect(self._perform_search)
 ```
 
-#### Translation Support
-
-All user-visible strings must use `QCoreApplication.translate()`:
-
+**Translation Support** (required for all user-visible strings):
 ```python
 QCoreApplication.translate("FileTreeWidget", "Name")
 QCoreApplication.translate("FolderLens", "Open Path")
 ```
 
-#### Thread Pool for Async Operations
-
+**Async Operations with QThreadPool:**
 ```python
 class SizeCalculator(QRunnable):
-    def __init__(self, path):
+    def __init__(self, path: str):
         super().__init__()
         self.path = path
         self.signals = SizeCalculatorSignals()
@@ -182,52 +136,51 @@ class SizeCalculator(QRunnable):
 
 ### Documentation
 
-- Use module-level docstrings with bilingual (Chinese/English) descriptions
-- Use inline comments sparingly; prefer self-documenting code
-- Function docstrings for complex methods
-
-### File Organization
-
-```
-FolderLens/
-├── pyproject.toml          # PyPI configuration
-├── MANIFEST.in             # Package manifest
-├── README.md               # Documentation
-├── LICENSE
-├── requirements.txt        # Legacy dependencies
-├── folderlens/
-│   ├── src/folderlens/
-│   │   ├── __init__.py     # Package initialization
-│   │   ├── __main__.py     # Entry point
-│   │   ├── app.py          # Main application
-│   │   ├── *.qm            # Translation binaries
-│   │   └── *.ts            # Translation sources
-│   └── tests/
-│       └── test_app.py
-└── dist/                   # Built packages
-    ├── folderlens-*.tar.gz
-    └── folderlens-*.whl
-```
-
-### Working with the Codebase
-
-1. **Main entry point**: `folderlens/src/folderlens/__main__.py`
-2. **Core application**: `folderlens/src/folderlens/app.py`
-3. **Translation files**: `.ts` and `.qm` files in `folderlens/src/folderlens/`
-4. **Dependencies**: Listed in `pyproject.toml`
-
-### Testing Guidelines
-
-- Place tests in `folderlens/tests/`
-- Use pytest as the test framework
-- Test file naming: `test_*.py`
-- Test function naming: `test_*`
+- Module-level docstrings: bilingual (Chinese/English) preferred
+- Class docstrings: one-line description
+- Method docstrings: for complex methods only
 
 ```python
-def test_first():
-    """An initial test for the app."""
-    assert 1 + 1 == 2
+"""
+FolderLens: A modern file and folder navigation tool.
+版本号：1.0.0
+"""
+
+class SizeCalculator(QRunnable):
+    """Background task to calculate folder size."""
+
+def _calculate_folder_size(self, path: str) -> int:
+    """Recursively calculate folder size in bytes."""
 ```
+
+## File Organization
+
+```
+folderlens/
+├── src/folderlens/
+│   ├── __init__.py      # Package exports
+│   ├── __main__.py      # Entry point (calls main())
+│   ├── app.py           # Main application code
+│   └── *.qm, *.ts       # Translation files
+└── tests/
+    └── test_app.py
+```
+
+## Key Classes
+
+| Class | File | Purpose |
+|-------|------|---------|
+| `FolderLens` | app.py | Main QMainWindow application |
+| `FileTreeWidget` | app.py | Tree widget with file operations |
+| `FileTreeWidgetItem` | app.py | Custom item with size sorting |
+| `SizeCalculator` | app.py | Background folder size calculator |
+
+## Testing Guidelines
+
+- Place tests in `folderlens/tests/`
+- Use pytest framework
+- Test file naming: `test_*.py`
+- Test function naming: `test_*`
 
 ## Dependencies
 
