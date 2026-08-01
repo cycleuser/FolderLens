@@ -16,15 +16,15 @@ import shutil
 from pathlib import Path
 
 from PySide6.QtCore import (
-    QCoreApplication, QDir, QObject, QRunnable, QThreadPool, Qt, QTranslator, 
+    QCoreApplication, QObject, QRunnable, QThreadPool, Qt, QTranslator,
     Signal, QMimeData, QUrl
 )
-from PySide6.QtGui import QGuiApplication, QClipboard, QKeySequence, QShortcut
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QFileSystemModel, QHeaderView, QLabel, 
-    QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QTreeWidget, 
-    QTreeWidgetItem, QTreeWidgetItemIterator, QToolBar, QVBoxLayout, QHBoxLayout, 
-    QWidget, QInputDialog, QProgressBar, QStatusBar
+    QApplication, QComboBox, QFileDialog, QHeaderView, QLabel,
+    QLineEdit, QMainWindow, QMenu, QMessageBox, QPushButton, QTreeWidget,
+    QTreeWidgetItem, QTreeWidgetItemIterator, QToolBar, QVBoxLayout, QHBoxLayout,
+    QWidget, QInputDialog
 )
 
 
@@ -81,6 +81,15 @@ def get_file_info(path: str) -> dict:
         return {"error": str(e)}
 
 
+def human_readable_size(size: int | float, decimal_places: int = 2) -> str:
+    """Convert bytes to human-readable format."""
+    for unit in ['B', 'KB', 'MB', 'GB', 'TB', 'PB']:
+        if size < 1024.0:
+            return f"{size:.{decimal_places}f} {unit}"
+        size /= 1024.0
+    return f"{size:.{decimal_places}f} PB"
+
+
 class SizeCalculatorSignals(QObject):
     """Signals for SizeCalculator."""
     size_computed = Signal(str, object)
@@ -122,8 +131,8 @@ class FileTreeWidgetItem(QTreeWidgetItem):
             return super().__lt__(other)
         column = self.treeWidget().sortColumn()
         if column == 3:
-            my_size = self.data(3, Qt.UserRole) or 0
-            other_size = other.data(3, Qt.UserRole) or 0
+            my_size = self.data(3, Qt.ItemDataRole.UserRole) or 0
+            other_size = other.data(3, Qt.ItemDataRole.UserRole) or 0
             return my_size < other_size
         return self.text(column).lower() < other.text(column).lower()
 
@@ -206,7 +215,7 @@ class FileTreeWidget(QTreeWidget):
                 item.setText(self.COLUMN_TYPE, 
                     QCoreApplication.translate("FileTreeWidget", "Directory") if entry.is_dir() 
                     else QCoreApplication.translate("FileTreeWidget", "File"))
-                item.setData(self.COLUMN_NAME, Qt.UserRole, entry.path)
+                item.setData(self.COLUMN_NAME, Qt.ItemDataRole.UserRole, entry.path)
 
                 modified_time = time.strftime(
                     '%Y-%m-%d %H:%M:%S',
@@ -217,7 +226,7 @@ class FileTreeWidget(QTreeWidget):
                 if entry.is_dir():
                     item.setText(self.COLUMN_SIZE, 
                         QCoreApplication.translate("FileTreeWidget", "Calculating..."))
-                    item.setData(self.COLUMN_SIZE, Qt.UserRole, 0)
+                    item.setData(self.COLUMN_SIZE, Qt.ItemDataRole.UserRole, 0)
                     calculator = SizeCalculator(entry.path)
                     calculator.signals.size_computed.connect(self._update_folder_size)
                     self.thread_pool.start(calculator)
@@ -225,17 +234,17 @@ class FileTreeWidget(QTreeWidget):
                 else:
                     try:
                         size = os.path.getsize(entry.path)
-                        item.setText(self.COLUMN_SIZE, self._human_readable_size(size))
-                        item.setData(self.COLUMN_SIZE, Qt.UserRole, size)
+                        item.setText(self.COLUMN_SIZE, human_readable_size(size))
+                        item.setData(self.COLUMN_SIZE, Qt.ItemDataRole.UserRole, size)
                     except OSError:
                         item.setText(self.COLUMN_SIZE, "-")
-                        item.setData(self.COLUMN_SIZE, Qt.UserRole, 0)
+                        item.setData(self.COLUMN_SIZE, Qt.ItemDataRole.UserRole, 0)
 
                 if parent_item:
                     parent_item.addChild(item)
                 else:
                     self.addTopLevelItem(item)
-        except PermissionError as e:
+        except PermissionError:
             QMessageBox.warning(
                 self,
                 QCoreApplication.translate("FileTreeWidget", "Permission Denied"),
@@ -250,28 +259,21 @@ class FileTreeWidget(QTreeWidget):
 
     def _on_item_expanded(self, item: QTreeWidgetItem):
         """Lazy-load children when directory is expanded."""
-        if item.childCount() == 0:
-            path = item.data(self.COLUMN_NAME, Qt.UserRole)
-            self.populate(path, parent_item=item)
+        if not item.childCount():
+            path = item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
+            if path and os.path.isdir(path):
+                self.populate(path, parent_item=item)
 
     def _update_folder_size(self, path: str, size: int):
         """Update the folder size display after calculation."""
         iterator = QTreeWidgetItemIterator(self)
         while iterator.value():
             item = iterator.value()
-            if item.data(self.COLUMN_NAME, Qt.UserRole) == path:
-                item.setText(self.COLUMN_SIZE, self._human_readable_size(size))
-                item.setData(self.COLUMN_SIZE, Qt.UserRole, size)
+            if item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole) == path:
+                item.setText(self.COLUMN_SIZE, human_readable_size(size))
+                item.setData(self.COLUMN_SIZE, Qt.ItemDataRole.UserRole, size)
                 break
             iterator += 1
-
-    def _human_readable_size(self, size: int | float, decimal_places: int = 2) -> str:
-        """Convert bytes to human-readable format."""
-        for unit in ['B', 'KB', 'MB', 'GB', 'TB', 'PB']:
-            if size < 1024.0:
-                return f"{size:.{decimal_places}f} {unit}"
-            size /= 1024.0
-        return f"{size:.{decimal_places}f} PB"
 
     def setPath(self, new_path: str):
         """Set the root path and repopulate the tree."""
@@ -285,7 +287,7 @@ class FileTreeWidget(QTreeWidget):
 
     def _get_selected_paths(self) -> list:
         """Get file paths of selected items."""
-        return [item.data(self.COLUMN_NAME, Qt.UserRole) for item in self._get_selected_items()]
+        return [item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole) for item in self._get_selected_items()]
 
     def _show_context_menu(self, position):
         """Show comprehensive context menu for file operations."""
@@ -297,7 +299,7 @@ class FileTreeWidget(QTreeWidget):
         
         if items:
             item = items[0]
-            path = item.data(self.COLUMN_NAME, Qt.UserRole)
+            path = item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
             is_dir = os.path.isdir(path)
             
             open_action = menu.addAction(
@@ -399,12 +401,14 @@ class FileTreeWidget(QTreeWidget):
 
     def _open_item(self, item: QTreeWidgetItem):
         """Open a file or expand a directory."""
-        file_path = item.data(self.COLUMN_NAME, Qt.UserRole)
+        file_path = item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
+        if not file_path:
+            return
         if os.path.isdir(file_path):
             item.setExpanded(not item.isExpanded())
-            if item.childCount() == 0:
+            if not item.childCount():
                 self.populate(file_path, parent_item=item)
-        else:
+        elif os.path.isfile(file_path):
             open_file(file_path)
 
     def _reveal_in_explorer(self):
@@ -505,7 +509,7 @@ class FileTreeWidget(QTreeWidget):
         """Get the target directory for paste operation."""
         items = self._get_selected_items()
         if items:
-            path = items[0].data(self.COLUMN_NAME, Qt.UserRole)
+            path = items[0].data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
             if os.path.isdir(path):
                 return path
             return os.path.dirname(path)
@@ -532,7 +536,7 @@ class FileTreeWidget(QTreeWidget):
             return
         
         item = items[0]
-        old_path = item.data(self.COLUMN_NAME, Qt.UserRole)
+        old_path = item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
         old_name = os.path.basename(old_path)
         
         new_name, ok = QInputDialog.getText(
@@ -556,7 +560,7 @@ class FileTreeWidget(QTreeWidget):
             try:
                 os.rename(old_path, new_path)
                 item.setText(self.COLUMN_NAME, new_name)
-                item.setData(self.COLUMN_NAME, Qt.UserRole, new_path)
+                item.setData(self.COLUMN_NAME, Qt.ItemDataRole.UserRole, new_path)
             except Exception as e:
                 QMessageBox.warning(self,
                     QCoreApplication.translate("FileTreeWidget", "Rename Error"),
@@ -612,7 +616,7 @@ class FileTreeWidget(QTreeWidget):
             return
         
         item = items[0]
-        path = item.data(self.COLUMN_NAME, Qt.UserRole)
+        path = item.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
         info = get_file_info(path)
         
         if "error" in info:
@@ -629,7 +633,7 @@ class FileTreeWidget(QTreeWidget):
 {QCoreApplication.translate("FileTreeWidget", "Name")}: {info["name"]}
 {QCoreApplication.translate("FileTreeWidget", "Type")}: {type_str}
 {QCoreApplication.translate("FileTreeWidget", "Path")}: {info["path"]}
-{QCoreApplication.translate("FileTreeWidget", "Size")}: {self._human_readable_size(info["size"])}
+{QCoreApplication.translate("FileTreeWidget", "Size")}: {human_readable_size(info["size"])}
 {QCoreApplication.translate("FileTreeWidget", "Created")}: {info["created"]}
 {QCoreApplication.translate("FileTreeWidget", "Modified")}: {info["modified"]}
 {QCoreApplication.translate("FileTreeWidget", "Accessed")}: {info["accessed"]}
@@ -699,7 +703,7 @@ class FileTreeWidget(QTreeWidget):
         if current_item:
             parent = current_item.parent()
             if parent:
-                parent_path = parent.data(self.COLUMN_NAME, Qt.UserRole)
+                parent_path = parent.data(self.COLUMN_NAME, Qt.ItemDataRole.UserRole)
                 parent.takeChildren()
                 self.populate(parent_path, parent_item=parent)
                 return
@@ -790,7 +794,7 @@ class FolderLens(QMainWindow):
             QCoreApplication.translate("FolderLens", "Language"))
         self.language_selector = QComboBox(self)
         self._load_translations()
-        self.language_selector.currentTextChanged.connect(self._set_language)
+        self.language_selector.currentIndexChanged.connect(self._set_language)
         self.toolbar.addWidget(self.language_label)
         self.toolbar.addWidget(self.language_selector)
 
@@ -806,8 +810,12 @@ class FolderLens(QMainWindow):
     def _load_translations(self):
         """Load available translation files."""
         package_dir = get_package_dir()
-        qm_files = [f for f in os.listdir(package_dir) if f.endswith('.qm')]
-        self.language_selector.addItems(qm_files if qm_files else ["English.qm"])
+        qm_files = sorted(f for f in os.listdir(package_dir) if f.endswith('.qm'))
+        if not qm_files:
+            return
+        for qm_file in qm_files:
+            display_name = os.path.splitext(qm_file)[0]
+            self.language_selector.addItem(display_name, qm_file)
 
     def _open_path(self):
         """Open a directory selection dialog."""
@@ -873,11 +881,15 @@ class FolderLens(QMainWindow):
 
     def _set_language(self):
         """Switch application language."""
-        translation = self.language_selector.currentText()
+        qm_file = self.language_selector.currentData()
+        if not qm_file:
+            return
         package_dir = get_package_dir()
-        qm_path = os.path.join(package_dir, translation)
-        self.translator.load(qm_path)
-        QApplication.installTranslator(self.translator)
+        qm_path = os.path.join(package_dir, qm_file)
+        QApplication.removeTranslator(self.translator)
+        self.translator = QTranslator(self)
+        if self.translator.load(qm_path):
+            QApplication.installTranslator(self.translator)
         self._retranslateUi()
 
     def _retranslateUi(self):
