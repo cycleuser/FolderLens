@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "folderlens"
-version = "1.0.0"
+version = "1.0.1"
 description = "A modern file and folder navigation, management and search tool"
 readme = "README.md"
 license = "GPL-3.0"

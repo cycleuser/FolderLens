@@ -1,9 +1,9 @@
 """
 FolderLens: A modern file and folder navigation, management and search tool.
-版本号：1.0.0
+版本号：    1.0.1
 
 FolderLens: 现代操作系统下基于语义检索思想实现的复合文件夹与文件遍历管理与快速检索工具
-Version: 1.0.0
+Version:     1.0.1
 """
 
 import importlib.metadata
@@ -929,7 +929,7 @@ def main():
     else:
         QApplication.setApplicationName("FolderLens")
 
-    QApplication.setApplicationVersion("1.0.0")
+    QApplication.setApplicationVersion("    1.0.1")
     
     app = QApplication(sys.argv)
     main_window = FolderLens()
